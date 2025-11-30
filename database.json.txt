@@ -1,0 +1,8 @@
+{
+  "roupas": {
+    "info": "Você pode encontrar roupas em lojas como Zara, mercado local, feiras e lojas online."
+  },
+  "comida": {
+    "info": "Existem diversos restaurantes, supermercados e aplicativos de entregas."
+  }
+}

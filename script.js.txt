@@ -1,0 +1,96 @@
+// Configurações principais
+const WHATSAPP_URL = "https://wa.me/244935995735";
+const PRECO_MENSAL = 150; // USD
+const DIAS_GRATIS = 30;
+
+// Inicialização
+document.addEventListener("DOMContentLoaded", () => {
+  // Botão buscar
+  const btnBuscar = document.getElementById("btnBuscar");
+  btnBuscar?.addEventListener("click", buscar);
+
+  // Botões categorias rápidas
+  document.querySelectorAll(".cat-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const termo = btn.getAttribute("data-termo");
+      document.getElementById("pesquisa").value = termo;
+      buscar();
+    });
+  });
+
+  // Paywall actions
+  document.getElementById("btnPagar")?.addEventListener("click", () => {
+    // Aqui você integra com seu provedor de pagamento (Stripe, PayPal, Flutterwave, etc.)
+    alert(`Pagamento de ${PRECO_MENSAL} USD/mês — integração pendente.`);
+  });
+
+  document.getElementById("btnWhatsApp")?.addEventListener("click", () => {
+    window.open(WHATSAPP_URL, "_blank", "noopener");
+  });
+
+  // Verificar acesso
+  verificarAcesso();
+});
+
+// Função de busca
+async function buscar() {
+  // Se paywall ativo, não busca
+  if (isBloqueado()) {
+    mostrarPaywall();
+    return;
+  }
+
+  const termo = document.getElementById("pesquisa").value.trim().toLowerCase();
+  const resultadoDiv = document.getElementById("resultado");
+
+  try {
+    const res = await fetch("database.json", { cache: "no-store" });
+    const dados = await res.json();
+
+    if (dados[termo]) {
+      resultadoDiv.innerHTML = `
+        <h3>Resultado encontrado:</h3>
+        <p>${dados[termo].info}</p>
+      `;
+    } else {
+      resultadoDiv.innerHTML = `
+        <h3>Nada encontrado ainda...</h3>
+        <p>Este termo será adicionado futuramente ao sistema Sr.lastfy!</p>
+      `;
+    }
+  } catch (e) {
+    resultadoDiv.innerHTML = `
+      <h3>Erro de carregamento</h3>
+      <p>Não foi possível acessar os dados agora. Tente novamente mais tarde.</p>
+    `;
+  }
+}
+
+// Paywall: controle de 30 dias
+function verificarAcesso() {
+  const inicio = localStorage.getItem("dataInicio");
+  if (!inicio) {
+    localStorage.setItem("dataInicio", new Date().toISOString());
+    return;
+  }
+  if (isBloqueado()) {
+    mostrarPaywall();
+  }
+}
+
+function isBloqueado() {
+  const inicio = localStorage.getItem("dataInicio");
+  if (!inicio) return false;
+  const dias = (Date.now() - new Date(inicio).getTime()) / (1000 * 60 * 60 * 24);
+  return dias > DIAS_GRATIS;
+}
+
+function mostrarPaywall() {
+  const paywall = document.getElementById("paywall");
+  paywall.classList.remove("hidden");
+  paywall.setAttribute("aria-hidden", "false");
+}
+
+// Utilitário: forçar uso de WhatsApp (bloqueio ligações/SMS)
+// Em site, não há como bloquear chamadas/SMS do aparelho, então deixamos claro no texto
+// e só oferecemos link do WhatsApp. Nenhum link "tel:" ou "sms:" é exibido.
